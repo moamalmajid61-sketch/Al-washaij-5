@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة الوشائج الإدارية</title>
+    <style>
+        :root { --gold: #d4af37; --bg: #1a1a1a; --card: #262626; --text: #ffffff; }
+        body { font-family: 'Tahoma', 'Arial', sans-serif; background-color: var(--bg); color: var(--text); text-align: center; padding: 10px; margin: 0; }
+        .container { max-width: 900px; margin: auto; border: 2px solid var(--gold); padding: 15px; border-radius: 20px; background: var(--card); }
+        h1, h2, h3 { color: var(--gold); margin-bottom: 10px; }
+        input, button { padding: 12px; margin: 5px; border-radius: 8px; border: 1px solid #444; font-size: 15px; }
+        input { width: 80%; background: #333; color: white; text-align: center; }
+        button { background-color: var(--gold); color: black; font-weight: bold; cursor: pointer; border: none; min-width: 120px; }
+        button:hover { background-color: white; }
+        
+        .section { margin-top: 25px; padding: 15px; border: 1px solid #444; border-radius: 15px; background: #2a2a2a; position: relative; }
+        .pyramid-box { border: 2px solid var(--gold); margin: 10px auto; padding: 15px; width: 90%; border-radius: 10px; background: rgba(212, 175, 55, 0.05); }
+        
+        /* نظام المهام */
+        .task-item { text-align: right; background: #333; padding: 12px; margin: 8px 0; border-radius: 8px; border-right: 5px solid var(--gold); display: flex; justify-content: space-between; align-items: center; }
+        .completed { text-decoration: line-through; opacity: 0.4; border-right-color: #555; background: #222; }
+        .task-text { flex-grow: 1; margin-left: 10px; line-height: 1.5; }
+        .task-meta { font-size: 11px; color: var(--gold); font-weight: bold; display: block; margin-top: 4px; }
+        .check-btn { background: #444; color: white; padding: 5px 10px; font-size: 11px; min-width: auto; }
+
+        .list-container { list-style: none; padding: 0; }
+        .member-entry { background: #3d3d3d; padding: 8px; margin: 4px 0; border-radius: 5px; display: flex; justify-content: space-between; border: 1px dashed var(--gold); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏛️ منظومة الوشائج</h1>
+
+    <div class="section">
+        <h3>👤 تسجيل الدخول للنظام</h3>
+        <input type="text" id="userNameInput" placeholder="اكتب اسمك هنا للوصول لهرمك الخاص...">
+        <br>
+        <button onclick="login()">دخول النظام</button>
+    </div>
+
+    <div id="personalSection" class="section" style="display:none;">
+        <h2>👤 هرمك الخاص: <span id="currentUserName" style="color:white;"></span></h2>
+        <div class="pyramid-box">
+            <input type="number" id="newAmount" placeholder="أدخل مبلغ جديد لإضافته لقائمتك...">
+            <button onclick="addAmount()">إضافة المبلغ</button>
+            <div style="margin-top:15px; text-align:right;">
+                <strong>📊 المبالغ المسجلة في قائمتك:</strong>
+                <div id="personalAmountsList" class="list-container" style="margin-top:10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🌐 هرم العلاقات العامة (متاح للجميع)</h2>
+        <p style="font-size: 13px;">هذا القسم يراه جميع الأعضاء للمتابعة العامة</p>
+        <input type="text" id="prName" style="width:45%" placeholder="الاسم">
+        <input type="number" id="prAmt" style="width:35%" placeholder="المبلغ">
+        <br>
+        <button onclick="addToPublic()">إضافة للهرم العام</button>
+        <div id="publicList" style="margin-top:15px;"></div>
+    </div>
+
+    <div class="section">
+        <h2>🗓️ المهام الثابتة (شهرياً)</h2>
+        <div id="monthlyTasks" class="list-container"></div>
+    </div>
+
+    <div class="section">
+        <h2>⚡ المهام الثابتة (عند الحدث)</h2>
+        <div id="eventTasks" class="list-container"></div>
+    </div>
+</div>
+
+<script>
+    // بيانات المهام كما طلبت بدقة
+    const tasks = [
+        { id: 1, type: 'monthly', text: 'تصوير "لقاءات سريعة" مع وجهاء وشخصيات يشيدون فيها بالدار وبرامجها.' },
+        { id: 2, type: 'monthly', text: 'تفعيل "الهرم الشبكي" يجمعه فريق وشائج من العلاقات العامة والطلبة.' },
+        { id: 3, type: 'monthly', text: 'إقناع أصحاب المطاعم بتقديم وجبات مجانية لطالب أو أكثر بكارت خاص.' },
+        { id: 4, type: 'monthly', text: 'دعوة شخصيتين كل شهر لزيارة الدار بشكل غير رسمي (شرب شاي، رؤية درس).' },
+        { id: 5, type: 'event', text: 'تأسيس قائمة متطوعين (كهرباء، سباكة، حدادة..) لتقليل نفقات الدار.' },
+        { id: 6, type: 'event', text: 'إرسال رسالة شكر وتثمين للشخصية التي لبت الدعوة مع صور النشاط.' },
+        { id: 7, type: 'event', text: 'إرسال أي رسالة تأتي لواتساب المشارق على الخاص هنا للرد عليها.' },
+        { id: 8, type: 'event', text: 'الاتفاق مع سيارة أجرة مناسبة لنقل الطلاب عند وجود برنامج.' }
+    ];
+
+    function login() {
+        const name = document.getElementById('userNameInput').value.trim();
+        if(name) {
+            document.getElementById('personalSection').style.display = 'block';
+            document.getElementById('currentUserName').innerText = name;
+            document.getElementById('personalAmountsList').innerHTML = ""; 
+        } else { alert("يرجى كتابة الاسم"); }
+    }
+
+    function addAmount() {
+        const amt = document.getElementById('newAmount').value;
+        if(amt) {
+            const item = `<div class="member-entry"><span>مبلغ مسجل:</span> <span>${Number(amt).toLocaleString()} دينار</span></div>`;
+            document.getElementById('personalAmountsList').innerHTML += item;
+            document.getElementById('newAmount').value = "";
+        }
+    }
+
+    function addToPublic() {
+        const n = document.getElementById('prName').value;
+        const a = document.getElementById('prAmt').value;
+        if(n && a) {
+            const item = `<div class="member-entry" style="border-style:solid; background:#333"><strong>${n}</strong> <span>${Number(a).toLocaleString()} د.ع</span></div>`;
+            document.getElementById('publicList').innerHTML += item;
+            document.getElementById('prName').value = ""; document.getElementById('prAmt').value = "";
+        }
+    }
+
+    function renderTasks() {
+        tasks.forEach(t => {
+            const html = `
+                <div class="task-item" id="t-${t.id}">
+                    <div class="task-text">
+                        <span>${t.text}</span>
+                        <span class="task-meta">${t.type === 'monthly' ? '🗓️ شهرياً' : '⚡ عند الحدث'}</span>
+                    </div>
+                    <button class="check-btn" onclick="toggleTask(${t.id})">إنجاز</button>
+                </div>`;
+            document.getElementById(t.type === 'monthly' ? 'monthlyTasks' : 'eventTasks').innerHTML += html;
+        });
+    }
+
+    function toggleTask(id) {
+        const el = document.getElementById(`t-${id}`);
+        el.classList.toggle('completed');
+        const btn = el.querySelector('.check-btn');
+        btn.innerText = el.classList.contains('completed') ? "تراجع" : "إنجاز";
+    }
+
+    renderTasks();
+</script>
+
+</body>
+</html>
